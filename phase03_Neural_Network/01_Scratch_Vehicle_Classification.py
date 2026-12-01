@@ -60,8 +60,13 @@ pre_weights_1 = weights_1.copy()
 pre_gradient_W_1 = np.zeros_like(weights_1)
 pre_weights_2 = weights_2.copy()
 pre_gradient_W_2 = np.zeros_like(weights_2)
-pre_Efficent_1 = 0
-pre_Efficent_2 = 0
+
+E_1_history = [0]
+LR_1_history = []
+E_2_history = [0]
+LR_2_history = []
+
+
 pre_seta_1 = 0
 pre_seta_2 = 0
 pre_n_1 = n_1
@@ -97,32 +102,30 @@ for epoch in range(100):
         Efficent_1 = r_L/ (r_seta_1 + 1e-8)
         Efficent_2 = r_L/ (r_seta_2 + 1e-8)
         delta_r_L = Loss - pre_Loss
-        delta_r_seta_1 = r_seta_1 - pre_seta_1
-        delta_r_seta_2 = r_seta_2 - pre_seta_2
-        delta_n_1 = np.log(n_1) - np.log(pre_n_1)
-        delta_n_2 = np.log(n_2) - np.log(pre_n_2)
+        delta_n_1 = np.log(LR_1_history[-1]) - np.log(LR_1_history[-2]) if len(LR_1_history) > 1 else 0
+        delta_n_2 = np.log(LR_2_history[-1]) - np.log(LR_2_history[-2]) if len(LR_2_history) > 1 else 0
         direction_1 = np.sign(delta_n_1)
         direction_2 = np.sign(delta_n_2)
 
         q_t_1 = 0
         q_t_2 = 0
 
-        if pre_Efficent_1 is not None and pre_Efficent_2 is not None:
-            delta_E_1 = Efficent_1 - pre_Efficent_1
-            delta_E_2 = Efficent_2 - pre_Efficent_2
-            if (abs(Efficent_1) + abs(pre_Efficent_1)) > 1e-8:
-                q_t_1 = direction_1 * delta_E_1 / ((abs(Efficent_1) + abs(pre_Efficent_1)) + 1e-8)
-            if (abs(Efficent_2) + abs(pre_Efficent_2)) > 1e-8:
-                q_t_2 = direction_2 * delta_E_2 / ((abs(Efficent_2) + abs(pre_Efficent_2)) + 1e-8)
+        if len(E_1_history) > 1 and len(E_2_history) > 1:
+            delta_E_1 = Efficent_1 - E_1_history[-1]
+            delta_E_2 = Efficent_2 - E_2_history[-1]
+            if (abs(Efficent_1) + abs(E_1_history[-1])) > 1e-8:
+                q_t_1 = direction_1 * delta_E_1 / ((abs(Efficent_1) + abs(E_1_history[-1])) + 1e-8)
+            if (abs(Efficent_2) + abs(E_2_history[-1])) > 1e-8:
+                q_t_2 = direction_2 * delta_E_2 / ((abs(Efficent_2) + abs(E_2_history[-1])) + 1e-8)
 
         if r_L > 0 and Efficent_1 > 0.005:   
-            proposal_n_1 = n_1 * np.exp(q_t_1) * 1.05
+            proposal_n_1 = n_1 * 1.05 ** q_t_1
         elif r_L < 0 and Efficent_1 < -0.01:
             proposal_n_1 = n_1 * n_min_1
         else:
             proposal_n_1 = n_1
         if r_L > 0 and Efficent_2 > 0.005:
-            proposal_n_2 = n_2 * np.exp(q_t_2) * 1.05
+            proposal_n_2 = n_2 * 1.05 ** q_t_2
         elif r_L < 0 and Efficent_2 < -0.01:
             proposal_n_2 = n_2 * n_min_2
         else:
@@ -140,8 +143,6 @@ for epoch in range(100):
         s_1 = min(1, n_update_1/proposal_n_1, cur_1/proposal_n_1)
         s_2 = min(1, n_update_2/proposal_n_2, cur_2/proposal_n_2)
         
-        pre_n_1 = n_1
-        pre_n_2 = n_2
         actual_n_1 = min(proposal_n_1, n_update_1, cur_1)
         actual_n_2 = min(proposal_n_2, n_update_2, cur_2)
 
@@ -153,10 +154,10 @@ for epoch in range(100):
         pre_weights_2 = weights_2.copy()
         pre_gradient_W_2 = dW_2.copy()
         pre_Loss = Loss.copy()
-        pre_seta_1 = r_seta_1.copy()
-        pre_seta_2 = r_seta_2.copy()
-        pre_Efficent_1 = Efficent_1.copy()
-        pre_Efficent_2 = Efficent_2.copy()
+        E_1_history.append(Efficent_1)
+        LR_1_history.append(actual_n_1)
+        E_2_history.append(Efficent_2)
+        LR_2_history.append(actual_n_2)
 
         weights_1 -= (actual_n_1) * dW_1
         bias_1 -= (actual_n_1) * db_1
@@ -172,9 +173,6 @@ for epoch in range(100):
         else:
             n_2 = proposal_n_2
 
-        pre_n_1 = n_1
-        pre_n_2 = n_2
-
         print(f"Epoch {epoch+1}/100 loss {Loss}")
     else:
         pre_weights_1 = weights_1.copy()
@@ -182,6 +180,8 @@ for epoch in range(100):
         pre_weights_2 = weights_2.copy()
         pre_gradient_W_2 = dW_2.copy()
         pre_Loss = Loss
+        LR_1_history.append(n_1)
+        LR_2_history.append(n_2)
 
         weights_1 -= n_1 * dW_1
         bias_1 -= n_1 * db_1
