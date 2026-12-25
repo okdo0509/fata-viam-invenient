@@ -31,12 +31,15 @@ split_index = int(len(X) * 0.8)
 train_indices = indices[:split_index]
 test_indices = indices[split_index:]
 
+mean = np.mean(X[train_indices], axis=0)
+std = np.std(X[train_indices], axis=0)
+X = (X - mean) / std  # Standardize the features
 
 X_train, X_test = X[train_indices], X[test_indices]
 y_train, y_test = y[train_indices], y[test_indices]
 
 weights = np.array([[0.0, 0.0, 0.0],[0.0, 0.0, 0.0],[0.0, 0.0, 0.0],[0.0, 0.0, 0.0]])  # Shape (4, 3)
-bias = np.array([0.0,0.0,0.0])
+bias = np.array([0.0,0.0,0.0]) 
 
 for epoch in range(100):
     n = 0.1

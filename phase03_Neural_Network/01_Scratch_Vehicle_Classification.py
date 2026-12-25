@@ -101,7 +101,6 @@ for epoch in range(100):
         r_seta_2 = np.linalg.norm(delta_W_2) / (np.linalg.norm(pre_weights_2) + 1e-8)
         Efficent_1 = r_L/ (r_seta_1 + 1e-8)
         Efficent_2 = r_L/ (r_seta_2 + 1e-8)
-        delta_r_L = Loss - pre_Loss
         delta_n_1 = np.log(LR_1_history[-1]) - np.log(LR_1_history[-2]) if len(LR_1_history) > 1 else 0
         delta_n_2 = np.log(LR_2_history[-1]) - np.log(LR_2_history[-2]) if len(LR_2_history) > 1 else 0
         direction_1 = np.sign(delta_n_1)
