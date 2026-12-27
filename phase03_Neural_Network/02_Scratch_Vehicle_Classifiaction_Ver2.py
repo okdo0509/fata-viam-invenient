@@ -48,7 +48,7 @@ class Model:
 
 
 class Optimizer:
-    def __init__(self, parameters, n_1 = 0.01, n_2 = 0.01):
+    def __init__(self, parameters, n_1 = 10, n_2 = 10):
         self.tau = 0.31
         self.n_min_1 = 0.7
         self.n_min_2 = 0.7
@@ -180,7 +180,7 @@ class Optimizer:
 
 
 
-class Training:
+class Trainer:
     def __init__(self, model, optimizer):
         self.model = model
         self.optimizer = optimizer
@@ -188,9 +188,31 @@ class Training:
         y_pred = np.clip(y_pred_matrix, 1e-15, 1 - 1e-15)  # Avoid log(0)
         return np.mean(-np.sum(y_true * np.log(y_pred), axis=1))
 
+    def train(self, X_train, Y_train, epochs):
+        for epoch in range(epochs):
+            Y_pred = self.model.forward(X_train)
+            loss = self.loss_function(Y_pred, Y_train)
+            self.model.backward(Y_pred)
+            learning_rate_1, learning_rate_2 = self.optimizer.step(loss)
+
+            # Update weights and biases
+            self.model.weights_1 -= learning_rate_1 * self.model.dW_1
+            self.model.bias_1 -= learning_rate_1 * self.model.db_1
+            self.model.weights_2 -= learning_rate_2 * self.model.dW_2
+            self.model.bias_2 -= learning_rate_2 * self.model.db_2
+
+            if (epoch + 1) % 10 == 0 or epoch == 0:
+                print(f"Epoch {epoch + 1}/{epochs}, Loss: {loss:.4f}, Learning Rate Layer 1: {learning_rate_1:.6f}, Learning Rate Layer 2: {learning_rate_2:.6f}")
+
+    def evaluate(self, X_test, Y_test):
+        Y_pred = self.model.forward(X_test)
+        loss = self.loss_function(Y_pred, Y_test)
+        accuracy = np.mean(np.argmax(Y_pred, axis=1) == np.argmax(Y_test, axis=1))
+        print(f"Test Loss: {loss:.4f}, Test Accuracy: {accuracy:.4f}")
 
 
-data = pd.read_csv("C:\\Users\\옥유준\\fata-viam-in convenient\\phase03_Neural_Network\\vehicle.csv")
+
+data = pd.read_csv("C:\\Users\\옥유준\\fata-viam-invenient\\phase03_Neural_Network\\vehicle.csv")
 
 X = data[['COMPACTNESS', 'CIRCULARITY', 'DISTANCE CIRCULARITY', 'RADIUS RATIO', 'PR AXIS ASPECT RATIO', 'MAX LENGTH ASPECT RATIO', 'SCATTER RATIO', 'ELONGATEDNESS', 'PR AXISRECTANGULAR', 'LENGTHRECTANGULAR', 'MAJORVARIANCE', 'MINORVARIANCE', 'GYRATIONRADIUS', 'MAJORSKEWNESS', 'MINORSKEWNESS', 'MINORKURTOSIS', 'MAJORKURTOSIS', 'HOLLOWS RATIO']].to_numpy()
 Y = data['target'].map({1: 0, 2: 1, 3: 2, 4: 3}).to_numpy()
@@ -209,3 +231,9 @@ X = (X - mean) / std  # Standardize the features
 
 X_train, X_test = X[train_indices], X[test_indices] #shape(N,18)
 Y_train, Y_test = Y[train_indices], Y[test_indices]
+
+model = Model(input_size=18, hidden_size=10, output_size=4)
+optimizer = Optimizer(model.model_parameters, n_1=10, n_2=10)
+trainer = Trainer(model, optimizer)
+trainer.train(X_train, Y_train, epochs=100)
+trainer.evaluate(X_test, Y_test)
